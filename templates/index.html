@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=1024">
+  <title>System Data Finder</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+
+  <!-- ─── Main Window ───────────────────────────────────────────── -->
+  <div id="main-window">
+
+    <!-- Title Bar -->
+      <div id="title-bar">
+        <div id="close-box"></div>
+        <span id="window-title">System Data Finder</span>
+      </div>
+
+      <!-- Status Bar -->
+      <div id="status-bar">
+        <button id="btn-scan">Scan</button>
+        <span id="status-text">0 items &nbsp; Ready.</span>
+        <div id="progress-track">
+          <div id="progress-fill"></div>
+        </div>
+        <span id="progress-pct">0%</span>
+        <button id="btn-legend">[?] Legend</button>
+      </div>
+
+      <!-- Change notification banner (hidden) -->
+      <div id="change-banner" class="hidden">
+        Folder changes detected &mdash;
+        <button id="btn-rescan-change">Rescan</button>
+        <button id="btn-change-dismiss">&#10005;</button>
+      </div>
+
+      <!-- Legend banner (hidden) -->
+      <div id="legend-banner" class="hidden">
+        <div class="legend-row">
+          <span class="legend-badge regenerable">[R]</span>
+          <span><strong>Regenerable</strong> &#8212; deleted data is recreated automatically on next use (e.g.&#160;DerivedData, npm cache, pip cache)</span>
+        </div>
+        <div class="legend-row">
+          <span class="legend-badge safe">[S]</span>
+          <span><strong>Safe to delete</strong> &#8212; can be removed freely, no rebuild needed (e.g.&#160;old iOS DeviceSupport symbols, Xcode Archives)</span>
+        </div>
+        <div class="legend-row">
+          <span class="legend-badge critical">[!]</span>
+          <span><strong>System critical</strong> &#8212; do not delete without understanding the impact (e.g.&#160;APFS snapshots, OS update blobs)</span>
+        </div>
+      </div>
+
+      <!-- Content: two-panel split -->
+      <div id="content-area">
+
+        <!-- Left: category panel -->
+        <div id="category-panel">
+          <div class="panel-header">CATEGORIES</div>
+          <div id="category-list"></div>
+        </div>
+
+        <!-- Right: domain detail panel -->
+        <div id="detail-panel">
+          <div class="panel-header">DOMAIN DETAIL</div>
+          <div id="domain-list-wrapper">
+            <div id="domain-list">
+              <div id="empty-state">Click Scan to begin analysis.</div>
+            </div>
+          </div>
+        </div>
+
+      </div><!-- /content-area -->
+
+      <!-- Resize grip (bottom-right) -->
+      <div id="resize-handle"></div>
+
+    </div><!-- /main-window -->
+
+  </div><!-- /desktop -->
+
+  <!-- ─── Sudo Password Dialog (hidden) ────────────────────────────── -->
+  <div id="sudo-overlay" class="hidden">
+    <div id="sudo-dialog">
+      <p class="dialog-domain-name">Administrator Access Required</p>
+      <p class="sudo-desc">Some measurements require elevated access (e.g.&#160;APFS snapshots). Your password is used only for this scan and is never stored.</p>
+      <input type="password" id="sudo-input" class="sudo-input" placeholder="Password" autocomplete="off" spellcheck="false">
+      <div id="sudo-error" class="sudo-error hidden">Incorrect password &#8212; please try again.</div>
+      <div class="dialog-buttons">
+        <button class="dialog-btn" id="sudo-skip">Skip</button>
+        <div style="flex:1"></div>
+        <button class="dialog-btn default" id="sudo-confirm">OK</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ─── Alert Dialog (hidden) ───────────────────────────────────── -->
+  <div id="alert-overlay" class="hidden">
+    <div id="alert-dialog">
+      <p class="dialog-domain-name" id="dialog-domain-name"></p>
+      <pre class="dialog-cmd" id="dialog-cmd-text"></pre>
+
+      <div id="dialog-details-toggle" class="details-toggle">&#9654; Details</div>
+      <div id="dialog-details-panel" class="details-panel hidden">
+        <div class="details-label">What will be deleted:</div>
+        <div id="dialog-entries-list" class="dialog-entries-list"></div>
+        <div class="details-label">Impact:</div>
+        <p id="dialog-impact-text" class="dialog-impact"></p>
+      </div>
+
+      <div class="dialog-buttons">
+        <button class="dialog-btn" id="dialog-go-files">&#128194; Go to Files</button>
+        <div style="flex:1"></div>
+        <button class="dialog-btn" id="dialog-cancel">Cancel</button>
+        <button class="dialog-btn" id="dialog-copy-cmd">Copy</button>
+        <button class="dialog-btn default" id="dialog-confirm">Run</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
