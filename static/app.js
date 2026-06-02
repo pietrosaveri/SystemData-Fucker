@@ -801,12 +801,6 @@ function showCleanDialog(domain) {
   document.getElementById("dialog-details-panel").classList.add("hidden");
   document.getElementById("dialog-details-toggle").innerHTML = "\u25b6 Details";
 
-  // Go to Files button
-  const primaryPath = entries.length > 0 ? entries[0].path : "";
-  const btnGoFiles = document.getElementById("dialog-go-files");
-  btnGoFiles.style.display = primaryPath ? "" : "none";
-  btnGoFiles.dataset.path = primaryPath;
-
   document.getElementById("alert-overlay").classList.remove("hidden");
 }
 
@@ -822,11 +816,6 @@ function toggleDetails() {
   }
 }
 
-function goToFiles() {
-  const path = document.getElementById("dialog-go-files").dataset.path || "";
-  if (!path) return;
-  fetch("/api/open_finder?path=" + encodeURIComponent(path)).catch(() => {});
-}
 
 function hideCleanDialog() {
   pendingDomain = null;
@@ -920,7 +909,6 @@ document.addEventListener("DOMContentLoaded", () => {
   document.getElementById("dialog-cancel").addEventListener("click", hideCleanDialog);
   document.getElementById("dialog-confirm").addEventListener("click", confirmClean);
   document.getElementById("dialog-details-toggle").addEventListener("click", toggleDetails);
-  document.getElementById("dialog-go-files").addEventListener("click", goToFiles);
   document.getElementById("dialog-copy-cmd").addEventListener("click", () => {
     if (pendingDomain && pendingDomain.cleanup_command) {
       navigator.clipboard.writeText(pendingDomain.cleanup_command).catch(() => {});
