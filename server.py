@@ -199,9 +199,18 @@ def ollama_rm():
     if not re.match(r'^[a-zA-Z0-9][a-zA-Z0-9:._/\-]*$', model):
         return jsonify({"ok": False, "error": "invalid model name"}), 400
 
+    from scanner.services import ensure_ollama, get_ollama_bin
+
+    if not ensure_ollama():
+        return jsonify({"ok": False, "error": "ollama is not installed or did not start"}), 500
+
+    ollama_bin = get_ollama_bin()
+    if not ollama_bin:
+        return jsonify({"ok": False, "error": "ollama not found"}), 500
+
     try:
         r = subprocess.run(
-            ["ollama", "rm", model],
+            [ollama_bin, "rm", model],
             capture_output=True,
             text=True,
             timeout=30,
@@ -227,7 +236,12 @@ def api_scan():
 
         total = 0
         try:
-            for domain in run_scan():
+            for item in run_scan():
+                # Sentinel dict emitted before each scanner starts
+                if isinstance(item, dict) and "__scanning__" in item:
+                    yield f"data: {json.dumps({'scanning': item['__scanning__']})}\n\n"
+                    continue
+                domain = item
                 d = domain.to_dict()
                 with _lock:
                     _state["domains"].append(d)

@@ -281,6 +281,12 @@ body {
   color: var(--white);
 }
 
+.cat-row span:first-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .cat-count {
   font-family: var(--font-geneva);
   font-size: 12px;
@@ -560,11 +566,10 @@ body {
   display: flex;
   align-items: center;
   margin-left: 4px;
-  color: #c00;
   -webkit-font-smoothing: none;
 }
-.btn-rm-model:hover  { background: #fdd; }
-.btn-rm-model:active { background: #c00; color: var(--white); }
+.btn-rm-model:hover  { background: var(--black); color: var(--white); }
+.btn-rm-model:active { background: var(--black); color: var(--white); }
 .btn-rm-model:disabled { opacity: 0.5; cursor: default; }
 
 /* ── Resize handle (§5e) ──────────────────────────────────────────── */
@@ -683,6 +688,67 @@ body {
   font-weight: bold;
   flex-shrink: 0;
   min-width: 22px;
+}
+
+/* ── Docker startup notice (§7 alert) ─────────────────────────────── */
+#docker-notice-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1050;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+}
+
+#docker-notice-overlay.hidden { display: none; }
+
+#docker-notice-dialog {
+  background: var(--white);
+  border: 1px solid var(--black);
+  outline: 1px solid var(--black);
+  outline-offset: 1px;
+  box-shadow: 2px 2px 0 var(--black);
+  padding: 16px;
+  width: 430px;
+  max-width: calc(100vw - 40px);
+}
+
+.docker-notice-body {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+  margin-bottom: 14px;
+}
+
+.notice-icon {
+  width: 32px;
+  height: 32px;
+  flex: 0 0 32px;
+  border: 1px solid var(--black);
+  background: var(--white);
+  box-shadow: 1px 1px 0 var(--black);
+  font-family: var(--font-chicago);
+  font-size: 24px;
+  font-weight: bold;
+  line-height: 30px;
+  text-align: center;
+}
+
+.notice-copy {
+  min-width: 0;
+  flex: 1;
+}
+
+.notice-desc {
+  font-family: var(--font-geneva);
+  font-size: 12px;
+  line-height: 1.45;
+  margin-bottom: 7px;
+}
+
+.notice-desc:last-child {
+  margin-bottom: 0;
 }
 
 /* ── Sudo password dialog ─────────────────────────────────────────── */
@@ -924,4 +990,89 @@ body {
   margin: 0;
   white-space: pre-wrap;
   word-break: break-word;
+}
+
+/* ── Info button (domain header) ─────────────────────────────────── */
+.btn-info {
+  font-family: var(--font-chicago);
+  font-size: 11px;
+  font-weight: bold;
+  background: var(--white);
+  color: var(--black);
+  border: 1px solid var(--black);
+  padding: 0 2px;
+  min-width: 18px;
+  height: 13px;
+  cursor: pointer;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-left: 2px;
+  -webkit-font-smoothing: none;
+}
+
+.btn-info:active {
+  background: var(--black);
+  color: var(--white);
+}
+
+/* Match safety-badge behaviour when parent header row is active/selected */
+.domain-header:active .btn-info,
+.domain-row.selected > .domain-header .btn-info {
+  background: var(--black);
+  color: var(--white);
+  border-color: var(--white);
+}
+
+/* ── Info popup overlay ──────────────────────────────────────────── */
+#info-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+}
+
+#info-overlay.hidden { display: none; }
+
+#info-dialog {
+  background: var(--white);
+  border: 1px solid var(--black);
+  outline: 1px solid var(--black);
+  outline-offset: 1px;
+  box-shadow: 2px 2px 0 var(--black);
+  padding: 16px;
+  width: 440px;
+  max-width: calc(100vw - 40px);
+}
+
+.info-row {
+  margin-bottom: 10px;
+}
+
+.info-row:last-child { margin-bottom: 0; }
+
+.info-label {
+  font-family: var(--font-chicago);
+  font-size: 12px;
+  font-weight: bold;
+  display: block;
+  margin-bottom: 2px;
+}
+
+.info-value {
+  display: block;
+  font-family: var(--font-geneva);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.info-desc {
+  font-family: var(--font-geneva);
+  font-size: 12px;
+  line-height: 1.45;
+  margin-bottom: 12px;
 }

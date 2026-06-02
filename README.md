@@ -27,7 +27,7 @@ Press **Cmd+R** inside the app to rescan.
 | iOS Dev | Xcode DerivedData, Archives, Device Support, Doc Cache |
 | Simulator | CoreSimulator runtimes and device images |
 | Android | Android SDK, AVD images, Android Studio versions |
-| Docker | Images, volumes, build cache |
+| Docker | Images, containers, volumes, build cache, logs, config/state |
 | Build | Gradle, Flutter/pub, CocoaPods, SwiftPM, Cargo, Go, Maven, Ruby |
 | Caches | ~/Library/Caches, Electron apps, JetBrains |
 | System | APFS snapshots, Spotlight index |

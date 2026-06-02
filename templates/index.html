@@ -79,6 +79,24 @@
 
   </div><!-- /desktop -->
 
+  <!-- ─── Docker Startup Notice ───────────────────────────────────── -->
+  <div id="docker-notice-overlay">
+    <div id="docker-notice-dialog">
+      <div class="docker-notice-body">
+        <div class="notice-icon">!</div>
+        <div class="notice-copy">
+          <p class="dialog-domain-name">Docker Desktop</p>
+          <p class="notice-desc">Start Docker Desktop before scanning to split Docker storage into images, containers, volumes, and build cache.</p>
+          <p class="notice-desc">If Docker is not running, System Data Finder can only show host-side Docker files and the combined Docker Desktop VM disk.</p>
+        </div>
+      </div>
+      <div class="dialog-buttons">
+        <div style="flex:1"></div>
+        <button class="dialog-btn default" id="docker-notice-ok">OK</button>
+      </div>
+    </div>
+  </div>
+
   <!-- ─── Sudo Password Dialog (hidden) ────────────────────────────── -->
   <div id="sudo-overlay" class="hidden">
     <div id="sudo-dialog">
@@ -114,6 +132,18 @@
         <button class="dialog-btn" id="dialog-cancel">Cancel</button>
         <button class="dialog-btn" id="dialog-copy-cmd">Copy</button>
         <button class="dialog-btn default" id="dialog-confirm">Run</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ─── Info Popup (hidden) ─────────────────────────────────────── -->
+  <div id="info-overlay" class="hidden">
+    <div id="info-dialog">
+      <p class="dialog-domain-name" id="info-popup-title"></p>
+      <div id="info-popup-body"></div>
+      <div class="dialog-buttons" style="margin-top:14px;">
+        <div style="flex:1"></div>
+        <button class="dialog-btn default" onclick="hideInfoPopup()">OK</button>
       </div>
     </div>
   </div>

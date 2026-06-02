@@ -1,3 +1,4 @@
+import atexit
 import sys
 import threading
 import time
@@ -17,17 +18,14 @@ def _start_flask() -> None:
 
 
 def _warmup_services() -> None:
-    """Start Docker Desktop and Ollama in the background at app launch.
+    """Start Ollama in the background at app launch.
 
-    Running this early gives the services time to become ready before the
-    user clicks Scan, so the scan itself doesn't have to wait as long.
+    Docker is intentionally not started here; the UI tells the user to start
+    Docker Desktop manually if they want Docker data included in the scan.
     """
     time.sleep(1)  # let Flask bind first
-    from scanner.services import ensure_docker, ensure_ollama
-    t1 = threading.Thread(target=ensure_docker, daemon=True)
-    t2 = threading.Thread(target=ensure_ollama, daemon=True)
-    t1.start()
-    t2.start()
+    from scanner.services import ensure_ollama
+    threading.Thread(target=ensure_ollama, daemon=True).start()
 
 
 if __name__ == "__main__":
@@ -38,13 +36,17 @@ if __name__ == "__main__":
         print("  pip3 install pywebview")
         sys.exit(1)
 
+    # Register cleanup so it runs even if pywebview exits non-normally
+    from scanner.services import stop_services as _stop
+    atexit.register(_stop)
+
     print("System Data Finder — starting…")
 
     flask_thread = threading.Thread(target=_start_flask, daemon=True)
     flask_thread.start()
     time.sleep(0.9)  # give Flask time to bind
 
-    # Kick off Docker / Ollama warmup in the background
+    # Kick off Ollama warmup in the background
     warmup_thread = threading.Thread(target=_warmup_services, daemon=True)
     warmup_thread.start()
 
