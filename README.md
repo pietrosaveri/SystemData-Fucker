@@ -84,6 +84,15 @@ USE_CUSTOM_ICON=true
 
 Set the value you want, then run build_app.sh.
 
+**NOTE**: the custom icon, when `USE_CUSTOM_ICON=true` makes the app much more lightweight, so if you do not have lots of space on you mac, i would suggest you to use that one.
+
+
+```bash
+- app size with custom Icon ~ 100KB
+- app size with apple style ~ 1Mb
+```
+
+
 ## Safety
 
 - Local-only app.

@@ -17,7 +17,7 @@ DISPLAY_NAME="System Data Fucker"
 BUNDLE_ID="com.local.systemdatafucker"
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 APP_BUNDLE="$SCRIPT_DIR/$APP_NAME.app"
-USE_CUSTOM_ICON=false
+USE_CUSTOM_ICON=true
 APPLE_ICON_SRC="$SCRIPT_DIR/Icon02.png"
 MAKE_DMG=false
 
