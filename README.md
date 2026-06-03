@@ -1,4 +1,4 @@
-# System Data Finder
+# SystemData Fucker
 
 A local macOS disk-usage analysis tool that turns the mysterious "System Data"
 block into a fully visible, structured breakdown — styled after the original

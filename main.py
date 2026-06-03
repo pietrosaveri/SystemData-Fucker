@@ -40,7 +40,7 @@ if __name__ == "__main__":
     from scanner.services import stop_services as _stop
     atexit.register(_stop)
 
-    print("System Data Finder — starting…")
+    print("SystemData Fucker — starting…")
 
     flask_thread = threading.Thread(target=_start_flask, daemon=True)
     flask_thread.start()
@@ -51,7 +51,7 @@ if __name__ == "__main__":
     warmup_thread.start()
 
     window = webview.create_window(
-        "System Data Finder",
+        "SystemData Fucker",
         f"http://127.0.0.1:{PORT}",
         width=880,
         height=580,

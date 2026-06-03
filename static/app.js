@@ -1,4 +1,4 @@
-/* ── app.js — System Data Finder frontend ──────────────────────────── */
+/* ── app.js — SystemData Fucker frontend ──────────────────────────── */
 "use strict";
 
 // ── Constants ──────────────────────────────────────────────────────────
