@@ -43,7 +43,7 @@ Easy, fun, and a little bit aggressive (because we hate the systemdata).
 - macOS 12+
 - Python 3.11+
 
-2. Install dependencies
+2. Install dependencies (mandatory for app to work)
 
 ```bash
 pip3 install -r requirements.txt
@@ -70,6 +70,7 @@ Optional DMG:
 ```bash
 ./build_app.sh --dmg
 ```
+The `.app` file will be in the folder `BuildApp`, if removed from that folder and placed somewhere else it will now work as it needs the `.venv` of the project. the `.venv` is about 52MB, unfortunally that is manadatory.
 
 ## Icon option (USE_CUSTOM_ICON)
 
