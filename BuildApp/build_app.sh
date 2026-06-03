@@ -17,6 +17,8 @@ DISPLAY_NAME="System Data Fucker"
 BUNDLE_ID="com.local.systemdatafucker"
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 APP_BUNDLE="$SCRIPT_DIR/$APP_NAME.app"
+USE_CUSTOM_ICON=false
+APPLE_ICON_SRC="$SCRIPT_DIR/Icon02.png"
 MAKE_DMG=false
 
 for arg in "$@"; do
@@ -82,10 +84,33 @@ PLIST
 # ── 5. Icon ───────────────────────────────────────────────────────────────────
 ICON_DST="$APP_BUNDLE/Contents/Resources/app_icon.icns"
 
-if python3 "$SCRIPT_DIR/make_icon.py" "$ICON_DST" 2>/dev/null; then
-    echo "  ✓ Icon generated"
+if $USE_CUSTOM_ICON; then
+    if python3 "$SCRIPT_DIR/make_icon.py" "$ICON_DST" 2>/dev/null; then
+        echo "  ✓ Custom icon generated from logo.png"
+    else
+        echo "  ⚠  Custom icon generation failed (install Pillow: pip3 install pillow)"
+    fi
 else
-    echo "  ⚠  Icon generation skipped (Pillow not installed — run: pip3 install pillow)"
+    if [[ ! -f "$APPLE_ICON_SRC" ]]; then
+        echo "  ⚠  Apple icon source not found: $APPLE_ICON_SRC"
+    else
+        tmp_icon_dir="$(mktemp -d)"
+        iconset="$tmp_icon_dir/app_icon.iconset"
+        mkdir -p "$iconset"
+
+        for s in 16 32 128 256 512; do
+            sips -z "$s" "$s" "$APPLE_ICON_SRC" --out "$iconset/icon_${s}x${s}.png" >/dev/null
+            sips -z "$((s * 2))" "$((s * 2))" "$APPLE_ICON_SRC" --out "$iconset/icon_${s}x${s}@2x.png" >/dev/null
+        done
+
+        if iconutil -c icns "$iconset" -o "$ICON_DST"; then
+            echo "  ✓ Apple icon generated from Icon02.png"
+        else
+            echo "  ⚠  Failed to convert Icon02.png to .icns"
+        fi
+
+        rm -rf "$tmp_icon_dir"
+    fi
 fi
 
 # ── 6. Optional .dmg ─────────────────────────────────────────────────────────
