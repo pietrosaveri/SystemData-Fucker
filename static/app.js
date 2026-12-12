@@ -3,39 +3,55 @@
 
 // ── Constants ──────────────────────────────────────────────────────────
 const CATEGORY_META = {
-  ios_dev:    { label: "iOS Dev",    order: 0 },
-  android:    { label: "Android",    order: 1 },
-  docker_data: { label: "Docker",    order: 2 },
-  build:      { label: "Build",      order: 3 },
-  caches:     { label: "Caches",     order: 4 },
-  system:     { label: "System",     order: 5 },
-  ai_models:  { label: "AI Models",  order: 6 },
-  backups:    { label: "Backups",    order: 7 },
-  node:       { label: "Node.js",    order: 8 },
-  python:     { label: "Python",     order: 9 },
-  other:      { label: "Other",      order: 10 },
+  orphans:      { label: "Uninstalled",       order: 0, highlight: true },
+  temp:         { label: "Leftover Temp",     order: 1 },
+  app_data:     { label: "App Data",          order: 2 },
+  ai_models:    { label: "AI Models",         order: 3 },
+  caches:       { label: "Caches",            order: 4 },
+  ios_dev:      { label: "iOS Dev",           order: 5 },
+  android:      { label: "Android",           order: 6 },
+  docker_data:  { label: "Docker",            order: 7 },
+  build:        { label: "Build",             order: 8 },
+  toolchains:   { label: "Toolchains",        order: 9 },
+  dev_browsers: { label: "Test Browsers",     order: 10 },
+  node:         { label: "Node.js",           order: 11 },
+  python:       { label: "Python",            order: 12 },
+  home:         { label: "Home Folder",       order: 13 },
+  system:       { label: "System",            order: 14 },
+  backups:      { label: "Backups",           order: 15 },
+  background:   { label: "Background Items",  order: 16, issues: true },
+  security:     { label: "Security",          order: 17, issues: true },
+  other:        { label: "Other",             order: 18 },
 };
 
 const SAFETY_LABELS = {
   regenerable: "R",
   safe:        "S",
+  user_data:   "U",
+  review:      "?",
   critical:    "!",
 };
 const SAFETY_TITLES = {
   regenerable: "Regenerable — recreated automatically on next use",
   safe:        "Safe to delete — no rebuild needed",
+  user_data:   "Your data — clean it up from inside the app",
+  review:      "Review — not about space; a setting or file worth checking",
   critical:    "System critical — do not delete without care",
 };
 
 const SAFETY_IMPACT_TEXT = {
   regenerable: "This data is recreated automatically on next use. No permanent data loss.",
   safe:        "This data will NOT be automatically recreated after deletion.",
+  user_data:   "This is your data (chats, media, settings). Delete it from inside the app, not with rm.",
+  review:      "Review each item before acting — these commands change files or settings.",
   critical:    "⚠ System-critical data. Deleting may cause system instability or data loss.",
 };
 
 const SAFETY_INFO_TEXT = {
   regenerable: "Regenerable: this can usually be deleted because the related tool can recreate it, although the next run/build/download may be slower.",
   safe:        "Safe to delete: this is not required by macOS itself, but it may still contain useful project state, old builds, logs, backups, or manually created data.",
+  user_data:   "User data: real content that belongs to you inside an installed app. Use the app's own storage settings to clean it.",
+  review:      "Review: a finding about security or background activity rather than disk space.",
   critical:    "System critical: treat this as operating-system data. Do not delete it unless you understand exactly what created it and have a backup.",
 };
 
@@ -292,6 +308,114 @@ const DOMAIN_INFO = {
     whyCreated: "Created by Xcode when documentation is downloaded or indexed.",
     keepWhen: "Keep it if you use Xcode documentation frequently offline.",
   },
+  "orphans.*": {
+    what: "Settings, caches, containers and support files of an app or tool that is no longer installed.",
+    usedFor: "Nothing anymore. Deleting an app only removes the .app bundle; everything it stored in ~/Library stays behind.",
+    whyCreated: "Created by the app while it was installed. macOS has no uninstaller that removes it.",
+    keepWhen: "Keep it only if you plan to reinstall the app and want your old settings or documents back. 'Medium' confidence matches are by folder name only — double-check those.",
+  },
+  "orphans.home_tools": {
+    what: "Hidden folders in your home folder (~/.name) whose app or command-line tool is no longer installed.",
+    usedFor: "Nothing anymore — the tool that read them is gone.",
+    whyCreated: "Developer tools and some apps store settings, plugins and downloads in hidden home folders.",
+    keepWhen: "Keep it if you plan to reinstall the tool soon, or if the tool is installed somewhere this scan cannot see.",
+  },
+  "temp.leftovers": {
+    what: "Temporary downloads that were never cleaned up: iPhone restore images stuck in app temp folders, old device updates, macOS installers, stale temp files.",
+    usedFor: "Nothing after the update or install finished.",
+    whyCreated: "An update or download was interrupted, or the app that made the file never deleted it.",
+    keepWhen: "Keep a macOS installer only if you need it to make a bootable USB.",
+  },
+  "app_data.installed": {
+    what: "The largest data folders of apps that are still installed: chat media, browser profiles, editor state, offline files.",
+    usedFor: "The app itself — this is your content.",
+    whyCreated: "Grows as you use the app (photos and videos received in chats, downloaded content, history).",
+    keepWhen: "Always clean from inside the app (each row shows where), never by deleting the folder.",
+  },
+  "ai.huggingface": {
+    what: "Model weights and datasets downloaded by Hugging Face libraries (transformers, diffusers, sentence-transformers, faster-whisper…).",
+    usedFor: "Running those models locally without downloading them each time.",
+    whyCreated: "Any Python script that loads a model by name downloads it here automatically.",
+    keepWhen: "Keep models of active projects. Old experiments can go — check the last-updated date.",
+  },
+  "ai.lmstudio": {
+    what: "Local large language models downloaded with LM Studio.",
+    usedFor: "Chatting with / serving models offline.",
+    whyCreated: "Downloaded from LM Studio's model browser.",
+    keepWhen: "Keep the models you actually run; each one is several GB.",
+  },
+  "ai.other_models": {
+    what: "Model weights and datasets from other AI libraries (Whisper, CLIP, InsightFace, rembg, PaddleOCR, NLTK…).",
+    usedFor: "The library that downloaded them.",
+    whyCreated: "Downloaded automatically the first time a library runs.",
+    keepWhen: "Keep those used by current projects.",
+  },
+  "browsers.automation": {
+    what: "Browser builds downloaded by Puppeteer, Playwright, Selenium and Chrome for Testing.",
+    usedFor: "Automated tests and scraping scripts.",
+    whyCreated: "Each library version downloads its own matching browser and never deletes the previous one.",
+    keepWhen: "Keep the newest build of each browser; outdated ones are never used again.",
+  },
+  "toolchains.versions": {
+    what: "Installed versions of Node.js, Python, Rust, Java and Gradle managed by version managers.",
+    usedFor: "Projects that pin a specific version.",
+    whyCreated: "Every `nvm install`, `pyenv install`, `uv python install` or Gradle wrapper download adds a version; none are removed automatically.",
+    keepWhen: "Keep versions your projects still use.",
+  },
+  "cache.xdg": {
+    what: "The hidden ~/.cache folder used by command-line tools and Python/JavaScript libraries.",
+    usedFor: "Speeding up tools like uv, pip, pre-commit, ruff, Puppeteer and many others.",
+    whyCreated: "Cross-platform tools follow the Linux convention and write here instead of ~/Library/Caches.",
+    keepWhen: "Everything here is recreated on demand. Entries whose tool is not installed are pure leftovers.",
+  },
+  "caches.workspace_storage.*": {
+    what: "Per-project state that VS Code-based editors keep for every folder you ever opened: indexes, extension data, AI chat history.",
+    usedFor: "Restoring editor state when you reopen that project.",
+    whyCreated: "Created the first time you open a folder; never deleted, even after the folder is deleted or moved.",
+    keepWhen: "Listed entries belong to folders that no longer exist. If you only moved a project, its state is simply rebuilt.",
+  },
+  "android.system_images": {
+    what: "Android operating-system images that emulators boot from.",
+    usedFor: "Running Android emulators.",
+    whyCreated: "Downloaded when you create an emulator for a given Android version.",
+    keepWhen: "Keep images your emulators use. Images built for the wrong CPU (x86 on Apple Silicon) can never run here.",
+  },
+  "home.stray_files": {
+    what: "Files that ended up in your home folder by accident: database dumps, editor swap files, heap dumps, shell config backups, Windows recycle bins, empty folders.",
+    usedFor: "Usually nothing.",
+    whyCreated: "Programs started from the home folder write their output there; installers back up config files and never clean up.",
+    keepWhen: "Check config backups and Vim swap files first — they can contain settings or unsaved text.",
+  },
+  "home.old_installers": {
+    what: "Installer files and disk images (.dmg, .pkg, .iso, .ipsw…) older than two weeks.",
+    usedFor: "Nothing once the app is installed.",
+    whyCreated: "Downloaded to install something.",
+    keepWhen: "Keep installers of software that is hard to download again.",
+  },
+  "home.dot_folders": {
+    what: "Large hidden folders in your home folder whose tool is still installed (or unknown).",
+    usedFor: "Settings, packages and caches of developer tools.",
+    whyCreated: "Created by each tool.",
+    keepWhen: "Check the last-modified date; use the tool's own clean command where possible.",
+  },
+  "background.startup_items": {
+    what: "Launch agents, launch daemons and privileged helper tools whose app or program no longer exists.",
+    usedFor: "Nothing — macOS tries to start them and fails, or they keep running for an app that is gone.",
+    whyCreated: "Installed by apps to run in the background; dragging the app to the Trash does not remove them.",
+    keepWhen: "Never needed once the app is gone.",
+  },
+  "background.extensions": {
+    what: "System extensions (antivirus, VPN, virtual camera, network filters) and audio drivers whose app is no longer installed.",
+    usedFor: "Nothing — but some keep running and can slow the Mac down (antivirus scanners in particular).",
+    whyCreated: "Installed by apps that need deep system access.",
+    keepWhen: "Keep an audio driver only if you use it on its own (e.g. a virtual audio device).",
+  },
+  "security.*": {
+    what: "Security and privacy findings in your home folder — not about disk space.",
+    usedFor: "—",
+    whyCreated: "Usually by accident: a command run in the wrong folder, a key file saved to the Desktop.",
+    keepWhen: "Read each item and fix what applies to you. Commands here only change permissions or remove Git metadata.",
+  },
 };
 
 // Small monochrome folder-with-arrow icon (Mac System 1 aesthetic)
@@ -330,6 +454,8 @@ function escHtml(str) {
 /** Map a raw domain.category string to one of the CATEGORY_META keys. */
 function domainGroup(domain) {
   const c = (domain.category || "").toLowerCase();
+  if (["orphans", "temp", "app_data", "home", "background", "security",
+       "toolchains", "dev_browsers"].includes(c))                 return c;
   if (["ios_dev", "simulator", "xcode"].includes(c))            return "ios_dev";
   if (["android"].includes(c))                                   return "android";
   if (["docker", "docker_data", "docker_images", "docker_containers",
@@ -347,15 +473,29 @@ function domainGroup(domain) {
 }
 
 // ── Category panel ─────────────────────────────────────────────────────
+function counts(d) { return d.counts_toward_total !== false; }
+
 function buildCategoryGroups() {
   const groups = {};
   for (const d of allDomains) {
     const g = domainGroup(d);
-    if (!groups[g]) groups[g] = { bytes: 0, count: 0 };
-    groups[g].bytes += d.total_bytes;
+    if (!groups[g]) groups[g] = { bytes: 0, count: 0, items: 0 };
+    if (counts(d)) groups[g].bytes += d.total_bytes;
     groups[g].count += 1;
+    groups[g].items += (d.entries || []).length;
   }
   return groups;
+}
+
+function domainInfo(id) {
+  if (DOMAIN_INFO[id]) return DOMAIN_INFO[id];
+  const parts = id.split(".");
+  while (parts.length > 1) {
+    parts.pop();
+    const key = parts.join(".") + ".*";
+    if (DOMAIN_INFO[key]) return DOMAIN_INFO[key];
+  }
+  return null;
 }
 
 function renderCategories() {
@@ -374,10 +514,15 @@ function renderCategories() {
 
   for (const [key, meta] of sorted) {
     if (!groups[key]) continue;
-    const row = makeEl("div", "cat-row" + (selectedCategory === key ? " selected" : ""));
+    const cls = "cat-row" + (selectedCategory === key ? " selected" : "") +
+                (meta.highlight ? " highlight" : "") + (meta.issues ? " issues" : "");
+    const row = makeEl("div", cls);
+    const right = meta.issues
+      ? `${groups[key].items}\u00a0item${groups[key].items !== 1 ? "s" : ""}`
+      : fmtBytes(groups[key].bytes);
     row.innerHTML =
-      `<span>${escHtml(meta.label)}</span>` +
-      `<span class="cat-count">${fmtBytes(groups[key].bytes)}</span>`;
+      `<span>${meta.highlight ? "\u25c6 " : ""}${escHtml(meta.label)}</span>` +
+      `<span class="cat-count">${right}</span>`;
     row.addEventListener("click", () => selectCategory(key));
     list.appendChild(row);
   }
@@ -398,7 +543,12 @@ function renderDomains() {
     ? allDomains
     : allDomains.filter(d => domainGroup(d) === selectedCategory);
 
-  filtered = [...filtered].sort((a, b) => b.total_bytes - a.total_bytes);
+  filtered = [...filtered].sort((a, b) =>
+    (counts(b) - counts(a)) || (b.total_bytes - a.total_bytes));
+
+  if (selectedCategory === null && allDomains.length) {
+    for (const callout of buildCallouts()) list.appendChild(callout);
+  }
 
   if (filtered.length === 0) {
     const msg = makeEl("div", "");
@@ -415,6 +565,41 @@ function renderDomains() {
   }
 }
 
+/** Highlighted summary boxes at the top of the "All" view. */
+function buildCallouts() {
+  const out = [];
+  const orphans = allDomains.filter(d => domainGroup(d) === "orphans");
+  if (orphans.length) {
+    const bytes = orphans.reduce((s, d) => s + d.total_bytes, 0);
+    const apps = orphans.filter(d => d.id !== "orphans.small").length;
+    out.push(makeCallout(
+      `\u25c6 Uninstalled apps left ${fmtBytes(bytes)} behind`,
+      `${apps} app${apps !== 1 ? "s" : ""}/tool${apps !== 1 ? "s" : ""} you deleted still keep data in your Library. Click to review.`,
+      "orphans"));
+  }
+  const issues = allDomains.filter(d => ["background", "security"].includes(domainGroup(d)));
+  if (issues.length) {
+    const n = issues.reduce((s, d) => s + (d.entries || []).length, 0);
+    out.push(makeCallout(
+      `! ${n} security / background finding${n !== 1 ? "s" : ""}`,
+      issues.map(d => d.name).join(" \u00b7 "),
+      domainGroup(issues[0])));
+  }
+  return out;
+}
+
+function makeCallout(title, text, category) {
+  const box = makeEl("div", "callout");
+  const t = makeEl("div", "callout-title");
+  t.textContent = title;
+  const d = makeEl("div", "callout-text");
+  d.textContent = text;
+  box.appendChild(t);
+  box.appendChild(d);
+  box.addEventListener("click", () => selectCategory(category));
+  return box;
+}
+
 function buildDomainRow(domain) {
   const row = makeEl("div", "domain-row");
   row.dataset.id = domain.id;
@@ -426,8 +611,10 @@ function buildDomainRow(domain) {
   const header = makeEl("div", "domain-header");
   header.innerHTML =
     `<span class="expand-arrow">&#9654;</span>` +
-    `<span class="domain-name">${escHtml(domain.name)}</span>` +
-    `<span class="domain-size">${fmtBytes(domain.total_bytes)}</span>` +
+    `<span class="domain-name">${escHtml(domain.name)}` +
+      (domain.summary ? ` <span class="domain-summary">${escHtml(domain.summary)}</span>` : "") +
+    `</span>` +
+    `<span class="domain-size">${counts(domain) ? fmtBytes(domain.total_bytes) : ""}</span>` +
     `<span class="safety-badge ${escHtml(domain.safety)}" title="${escHtml(btitle)}">[${badge}]</span>`;
 
   const btnInfo = makeEl("button", "btn-info");
@@ -435,7 +622,7 @@ function buildDomainRow(domain) {
   btnInfo.title = "About this category";
   btnInfo.addEventListener("click", (ev) => {
     ev.stopPropagation();
-    showInfoPopup(domain.id, domain.name, domain.description);
+    showInfoPopup(domain.id, domain.name, domain.description, domain.safety);
   });
   header.appendChild(btnInfo);
 
@@ -552,7 +739,8 @@ function buildCleanupRow(domain) {
 
   const code = makeEl("code", "cleanup-cmd");
   code.title = cmd;
-  code.textContent = cmd;
+  const lines = cmd.split("\n").filter(l => l.trim());
+  code.textContent = lines.length > 1 ? `${lines[0]}   (+${lines.length - 1} more)` : cmd;
 
   const btnCopy = makeEl("button", "btn-copy");
   btnCopy.textContent = "Copy";
@@ -649,9 +837,6 @@ function doStartScan() {
 
   scanSource = new EventSource("/api/scan");
 
-  // Expected scanner count for progress estimation
-  const EXPECTED_DOMAINS = 30;
-
   scanSource.onmessage = (evt) => {
     const data = JSON.parse(evt.data);
 
@@ -671,19 +856,19 @@ function doStartScan() {
       return;
     }
 
-    // Scanner progress sentinel — just update the status text
+    // Scanner progress sentinel — update status text and progress bar
     if (data.scanning !== undefined) {
       statusText.textContent = `Scanning\u2026 [${data.scanning}]`;
+      if (data.n) {
+        const est = Math.min(99, Math.round((data.i / data.n) * 100));
+        fill.style.width = est + "%";
+        pct.textContent  = est + "%";
+      }
       return;
     }
 
     allDomains.push(data);
-    scanTotal += data.total_bytes;
-
-    // Incremental progress (capped at 95% until done)
-    const est = Math.min(95, Math.round((allDomains.length / EXPECTED_DOMAINS) * 95));
-    fill.style.width = est + "%";
-    pct.textContent  = est + "%";
+    if (counts(data)) scanTotal += data.total_bytes;
 
     statusText.textContent = `Scanning\u2026 ${allDomains.length} item${allDomains.length !== 1 ? "s" : ""}`;
     renderCategories();
@@ -700,8 +885,8 @@ function doStartScan() {
 }
 
 // ── Info popup ─────────────────────────────────────────────────────────
-function showInfoPopup(domainId, domainName, description) {
-  const info = DOMAIN_INFO[domainId];
+function showInfoPopup(domainId, domainName, description, safety) {
+  const info = domainInfo(domainId);
 
   document.getElementById("info-popup-title").textContent = domainName;
 
@@ -710,10 +895,12 @@ function showInfoPopup(domainId, domainName, description) {
 
   if (info) {
     const fields = [
+      { label: "This scan",     value: description },
       { label: "What is it?",   value: info.what },
       { label: "Used for",      value: info.usedFor },
       { label: "Why created",   value: info.whyCreated },
       { label: "When to keep",  value: info.keepWhen },
+      { label: "Safety",        value: SAFETY_INFO_TEXT[safety] },
     ];
     for (const f of fields) {
       if (!f.value) continue;

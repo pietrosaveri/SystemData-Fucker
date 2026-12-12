@@ -133,7 +133,8 @@ def open_finder():
 
     expanded = os.path.abspath(os.path.expanduser(raw))
     home = os.path.expanduser("~")
-    allowed_roots = [home, "/System/Volumes", "/var/db", "/private/var/folders"]
+    allowed_roots = [home, "/System/Volumes", "/var/db", "/private/var/folders",
+                     "/Library", "/Applications", "/opt/homebrew", "/usr/local"]
     if not any(expanded.startswith(r) for r in allowed_roots):
         return jsonify({"ok": False, "error": "path not allowed"}), 403
 
@@ -239,14 +240,16 @@ def api_scan():
             for item in run_scan():
                 # Sentinel dict emitted before each scanner starts
                 if isinstance(item, dict) and "__scanning__" in item:
-                    yield f"data: {json.dumps({'scanning': item['__scanning__']})}\n\n"
+                    payload = {"scanning": item["__scanning__"], "i": item.get("i"), "n": item.get("n")}
+                    yield f"data: {json.dumps(payload)}\n\n"
                     continue
                 domain = item
                 d = domain.to_dict()
+                counted = domain.total_bytes if domain.counts_toward_total else 0
                 with _lock:
                     _state["domains"].append(d)
-                    _state["total_bytes"] += domain.total_bytes
-                total += domain.total_bytes
+                    _state["total_bytes"] += counted
+                total += counted
                 yield f"data: {json.dumps(d)}\n\n"
         finally:
             with _lock:

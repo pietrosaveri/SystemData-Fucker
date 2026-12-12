@@ -36,6 +36,43 @@ Easy, fun, and a little bit aggressive (because we hate the systemdata).
 	<img src="_imgs/details.png" width="900" alt="SystemData Fucker details dialog">
 </p>
 
+## What it finds
+
+Nothing is hard-coded to one machine. Each scan builds an index of what is actually installed on *your* Mac (app bundles, bundle IDs, embedded helpers, command-line tools on your `PATH`, editor extensions) and compares everything it finds against it.
+
+- **◆ Uninstalled apps**: data left behind by apps you already deleted, in Containers, Group Containers, Application Support, Caches, Logs, Preferences, WebKit, HTTPStorages, Saved Application State, `/Library/Application Support` and leftover `~/.dotfolders`. Folders are matched by bundle ID when possible (high confidence) and by name otherwise. Vendor suites like Microsoft, Google or Adobe are matched per product, so keeping Word doesn't hide Teams leftovers. Optional Apple apps (GarageBand, iMovie, Keynote…) are reported but never touched automatically.
+- **Leftover temp files**: forgotten restore images and installers in app temp folders, old `.ipsw` files, `Install macOS` apps, and large stale items in the per-user temp dir.
+- **App data**: what each *installed* app stores (WhatsApp, Telegram, Slack, Docker…), with a hint on how to clean it from inside the app.
+- **AI models**: Hugging Face models (one row per repo), LM Studio, Ollama (read from disk, no server needed) and the usual model caches (Whisper, Torch, CLIP, PaddleOCR, NLTK…).
+- **Developer tools**:
+  - Xcode: DerivedData, device support, simulators (including unavailable ones).
+  - Android: system images that no emulator uses or that can't run on your CPU, the SDK, AVDs, old Android Studio versions.
+  - Docker, Gradle, Flutter, CocoaPods, SwiftPM, Cargo and Go.
+  - Node: npm, Yarn, pnpm and Bun caches, plus `node_modules` and stray ones in your home folder.
+  - Python: pip, uv, Poetry and conda caches, and every virtualenv.
+  - Homebrew: `brew cleanup` preview and installed packages.
+  - Old runtime versions: nvm, pyenv, rustup, SDKMAN, JDKs, Gradle wrappers.
+  - Test browsers: Puppeteer, Playwright, Selenium and Chrome for Testing, flagging outdated and Intel-only builds.
+- **IDE caches**: old JetBrains versions, VS Code / Cursor / Windsurf data for projects that no longer exist, Electron app caches.
+- **Home folder clutter**: shell rc backups, swap files, heap dumps, empty folders, old `.dmg`/`.pkg` installers in Downloads and Desktop.
+- **Background items** *(not counted in the total)*: launch agents and daemons whose app is gone, orphaned privileged helpers, system extensions and audio drivers.
+- **Security** *(not counted in the total)*: loose signing keys, keystores and private keys lying in your home folder, and credential files other users can read.
+
+Each size is counted only once, even when two scanners look at the same folder.
+
+### Safety tags
+
+| Tag | Meaning |
+|-----|---------|
+| `[S]` | Safe: leftovers or caches nobody needs. |
+| `[R]` | Regenerable: deleting is fine, but tools will re-download or rebuild it. |
+| `[U]` | User data: your stuff. Review it, and clean from inside the app if you can. |
+| `[?]` | Review: a finding to look at, not something to delete blindly. |
+
+**Cleanup is copy-only.** The app never deletes anything itself. Buttons copy the suggested command so you can read it and run it yourself in Terminal.
+
+**Tip:** give your terminal (or the built app) *Full Disk Access* in System Settings → Privacy & Security. Without it, macOS hides some Containers and the uninstalled-app results will be incomplete.
+
 ## Install
 
 1. Requirements

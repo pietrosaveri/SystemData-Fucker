@@ -6,9 +6,11 @@ from typing import List, Optional
 
 
 class SafetyTag(str, Enum):
-    SAFE_TO_DELETE = "safe"
-    REGENERABLE = "regenerable"
-    SYSTEM_CRITICAL = "critical"
+    SAFE_TO_DELETE = "safe"          # not recreated, but nothing needs it
+    REGENERABLE = "regenerable"      # recreated automatically on next use
+    USER_DATA = "user_data"          # your data inside an app — clean it from the app
+    REVIEW = "review"                # not about space: a setting/file worth checking
+    SYSTEM_CRITICAL = "critical"     # operating-system data
 
 
 @dataclass
@@ -38,6 +40,14 @@ class Domain:
     entries: List[Entry] = field(default_factory=list)
     cleanup_command: Optional[str] = None
     cleanup_impact: Optional[str] = None
+    # Short text shown next to the size, e.g. "not installed" or "3 issues".
+    summary: Optional[str] = None
+    # False for findings that are not about disk space (security, startup items):
+    # their bytes are not added to the scan total.
+    counts_toward_total: bool = True
+    # Paths this domain accounts for (defaults to the entry paths). Used to avoid
+    # double counting; not sent to the frontend.
+    claims: Optional[List[str]] = None
 
     def to_dict(self) -> dict:
         return {
@@ -50,6 +60,8 @@ class Domain:
             "entries": [e.to_dict() for e in self.entries],
             "cleanup_command": self.cleanup_command,
             "cleanup_impact": self.cleanup_impact,
+            "summary": self.summary,
+            "counts_toward_total": self.counts_toward_total,
         }
 
 

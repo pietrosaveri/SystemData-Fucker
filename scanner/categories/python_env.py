@@ -1,64 +1,91 @@
-"""Python environment scanner — venv/.venv dirs, pip cache."""
+"""Python scanner — pip/uv/Poetry/conda caches and virtual environments."""
 from __future__ import annotations
 
+import os
+
 from model import Domain, Entry, SafetyTag
-from scanner.runner import du, parse_du, run_sync
+from scanner.runner import du_many, expand, fmt_age, last_activity, pretty, run_args
+
+# (path, label, cleanup command)
+_CACHES = [
+    ("~/Library/Caches/pip", "pip cache", "pip3 cache purge"),
+    ("~/.cache/pip", "pip cache (XDG)", "pip3 cache purge"),
+    (os.environ.get("UV_CACHE_DIR", "~/.cache/uv"), "uv cache", "uv cache clean"),
+    ("~/Library/Caches/pypoetry", "Poetry cache", "poetry cache clear --all ."),
+    ("~/.cache/pypoetry", "Poetry cache (XDG)", "poetry cache clear --all ."),
+    ("~/Library/Caches/pipenv", "Pipenv cache", "pipenv --clear"),
+    ("~/.cache/pre-commit", "pre-commit environments", "pre-commit clean"),
+    ("~/miniconda3/pkgs", "conda package cache (miniconda)", "conda clean --all"),
+    ("~/anaconda3/pkgs", "conda package cache (anaconda)", "conda clean --all"),
+    ("~/miniforge3/pkgs", "conda package cache (miniforge)", "conda clean --all"),
+    ("~/.conda/pkgs", "conda package cache", "conda clean --all"),
+    ("~/Library/Caches/pyinstaller", "PyInstaller build cache", "rm -rf ~/Library/Caches/pyinstaller"),
+    ("~/Library/Application Support/pyinstaller", "PyInstaller bootloader cache",
+     'rm -rf "$HOME/Library/Application Support/pyinstaller"'),
+]
 
 
 def scan() -> list[Domain]:
     domains: list[Domain] = []
 
-    # ── pip cache ──────────────────────────────────────────────────
-    pip_paths = ["~/Library/Caches/pip", "~/.cache/pip"]
-    pip_total = 0
-    pip_entries: list[Entry] = []
-    for path in pip_paths:
-        size = du(path)
-        if size:
-            pip_total += size
-            pip_entries.append(Entry(path=path, label=path, bytes=size))
-    if pip_total:
+    present = [(expand(p), label, cmd) for p, label, cmd in _CACHES if os.path.isdir(expand(p))]
+    sizes = du_many([p for p, _, _ in present])
+    entries, cmds = [], []
+    for p, label, cmd in present:
+        if sizes.get(p, 0) < 1024 * 1024:
+            continue
+        entries.append(Entry(path=pretty(p), label=label, bytes=sizes[p],
+                             details=f"last used {fmt_age(last_activity(p))}"))
+        if cmd not in cmds:
+            cmds.append(cmd)
+    if entries:
+        entries.sort(key=lambda e: e.bytes, reverse=True)
         domains.append(Domain(
             id="python.pip_cache",
-            name="pip Download Cache",
+            name="Python Package Caches",
             category="python",
-            total_bytes=pip_total,
+            total_bytes=sum(e.bytes for e in entries),
             safety=SafetyTag.REGENERABLE,
-            description="Cached pip wheel downloads. Cleared safely with `pip cache purge`.",
-            entries=pip_entries,
-            cleanup_command="pip cache purge",
+            description="Downloaded wheels and package archives from pip, uv, Poetry, conda and friends.",
+            entries=entries,
+            cleanup_command="\n".join(cmds),
+            cleanup_impact="Packages are downloaded again the next time you install them. Existing environments keep working.",
         ))
 
-    # ── venv / .venv directories ──────────────────────────────────
-    stdout, _, _ = run_sync(
-        r"find ~ \( -name 'venv' -o -name '.venv' \) -type d -prune 2>/dev/null "
-        "| xargs du -sh 2>/dev/null | sort -rh | head -30",
-        timeout=60,
-    )
-    venv_entries: list[Entry] = []
-    venv_total = 0
-    for line in stdout.strip().splitlines():
-        parts = line.split(None, 1)
-        if len(parts) == 2:
-            size = parse_du(parts[0])
-            path = parts[1].strip()
-            venv_entries.append(Entry(
-                path=path,
-                label=path,
-                bytes=size,
-                details="virtual environment",
-            ))
-            venv_total += size
-    if venv_total:
+    # ── Virtual environments across the home folder (not inside Library) ──
+    out, _ = run_args([
+        "find", expand("~"), "-maxdepth", "7",
+        "(", "-path", expand("~/Library"), "-o", "-path", expand("~/.Trash"), "-o", "-name", "node_modules",
+        "-o", "-path", "*/.git", ")", "-prune",
+        "-o", "-type", "f", "-name", "pyvenv.cfg", "-print",
+    ], timeout=90)
+    venvs = sorted({os.path.dirname(p) for p in out.splitlines() if p})
+    vsizes = du_many(venvs)
+    venv_entries = []
+    for v in venvs:
+        size = vsizes.get(v, 0)
+        if not size:
+            continue
+        project = os.path.dirname(v)
+        notes = [f"project: {pretty(project)}"]
+        if not any(os.path.exists(os.path.join(project, f)) for f in
+                   ("pyproject.toml", "requirements.txt", "setup.py", "Pipfile", "uv.lock", "poetry.lock")):
+            notes.append("no requirements file next to it")
+        notes.append(f"last used {fmt_age(last_activity(v))}")
+        venv_entries.append(Entry(path=pretty(v), label=pretty(v), bytes=size, details=" · ".join(notes)))
+    if venv_entries:
+        venv_entries.sort(key=lambda e: e.bytes, reverse=True)
         domains.append(Domain(
             id="python.venvs",
             name="Python Virtual Environments",
             category="python",
-            total_bytes=venv_total,
+            total_bytes=sum(e.bytes for e in venv_entries),
             safety=SafetyTag.REGENERABLE,
-            description="venv/.venv directories found across projects. Restored via `python -m venv` + pip install.",
-            entries=venv_entries,
-            cleanup_command=r"find ~ \( -name 'venv' -o -name '.venv' \) -type d -prune -exec du -sh {} \;",
+            description=(f"{len(venv_entries)} virtual environment(s) found across your projects. Environments of "
+                         "finished projects can be deleted and recreated from requirements files."),
+            entries=venv_entries[:40],
+            cleanup_command="rm -rf <project>/.venv   # recreate with: python3 -m venv .venv && pip install -r requirements.txt",
+            cleanup_impact="The project needs `pip install` / `uv sync` before it runs again.",
         ))
 
     return domains

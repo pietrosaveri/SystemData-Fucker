@@ -77,12 +77,19 @@ def scan() -> list[Domain]:
                 import json
                 data = json.loads(stdout2)
                 uuid_map: dict[str, str] = {}
-                for runtime_devs in data.get("devices", {}).values():
+                unavailable: set[str] = set()
+                for runtime, runtime_devs in data.get("devices", {}).items():
+                    rt = runtime.split(".")[-1].replace("-", " ", 1).replace("-", ".")
                     for dev in runtime_devs:
-                        uuid_map[dev["udid"]] = f"{dev['name']} ({dev.get('runtime', '')})"
+                        uuid_map[dev["udid"]] = f"{dev['name']} ({rt})"
+                        if not dev.get("isAvailable", True):
+                            unavailable.add(dev["udid"])
                 for e in device_entries:
-                    if e.label in uuid_map:
-                        e.label = uuid_map[e.label]
+                    udid = e.label
+                    if udid in uuid_map:
+                        e.label = uuid_map[udid]
+                    if udid in unavailable:
+                        e.details = "unavailable — its iOS runtime was removed; can never boot"
             except Exception:
                 pass
 
@@ -94,7 +101,7 @@ def scan() -> list[Domain]:
             safety=SafetyTag.REGENERABLE,
             description="Per-simulator user data and caches. Devices are recreated on demand by Xcode.",
             entries=device_entries,
-            cleanup_command="xcrun simctl delete all",
+            cleanup_command="xcrun simctl delete unavailable   # broken simulators only\n# xcrun simctl delete all   # every simulator",
             cleanup_impact="All simulator devices are reset to factory state. App data stored inside simulators is permanently lost.",
         ))
 

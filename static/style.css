@@ -1076,3 +1076,45 @@ body {
   line-height: 1.45;
   margin-bottom: 12px;
 }
+
+/* ── Uninstalled-apps highlight & summary callouts ─────────────────── */
+.cat-row.highlight {
+  font-weight: bold;
+  border-bottom: 2px solid var(--black);
+}
+.cat-row.issues .cat-count { font-style: italic; }
+
+.callout {
+  margin: 6px 6px 2px;
+  padding: 5px 8px;
+  border: 2px solid var(--black);
+  box-shadow: 2px 2px 0 var(--black);
+  background: var(--white);
+  cursor: default;
+  user-select: none;
+}
+.callout:hover,
+.callout:active {
+  background: var(--black);
+  color: var(--white);
+}
+.callout-title {
+  font-family: var(--font-chicago);
+  font-size: 13px;
+  font-weight: bold;
+}
+.callout-text {
+  font-family: var(--font-geneva);
+  font-size: 12px;
+  margin-top: 2px;
+}
+
+.domain-summary {
+  font-family: var(--font-geneva);
+  font-size: 11px;
+  font-weight: normal;
+  border: 1px dotted currentColor;
+  padding: 0 3px;
+  margin-left: 4px;
+  white-space: nowrap;
+}

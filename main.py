@@ -17,17 +17,6 @@ def _start_flask() -> None:
     )
 
 
-def _warmup_services() -> None:
-    """Start Ollama in the background at app launch.
-
-    Docker is intentionally not started here; the UI tells the user to start
-    Docker Desktop manually if they want Docker data included in the scan.
-    """
-    time.sleep(1)  # let Flask bind first
-    from scanner.services import ensure_ollama
-    threading.Thread(target=ensure_ollama, daemon=True).start()
-
-
 if __name__ == "__main__":
     try:
         import webview  # pywebview
@@ -45,10 +34,6 @@ if __name__ == "__main__":
     flask_thread = threading.Thread(target=_start_flask, daemon=True)
     flask_thread.start()
     time.sleep(0.9)  # give Flask time to bind
-
-    # Kick off Ollama warmup in the background
-    warmup_thread = threading.Thread(target=_warmup_services, daemon=True)
-    warmup_thread.start()
 
     window = webview.create_window(
         "SystemData Fucker",

@@ -1,73 +1,76 @@
-"""Ollama scanner — local LLM model blobs."""
+"""Ollama scanner — local LLM models, read straight from Ollama's manifests.
+
+No Ollama server is needed (and none is started): each manifest lists the
+blobs (layers) a model uses, so sizes come from the files on disk. Blobs shared
+by several models are counted once in the total.
+"""
 from __future__ import annotations
 
-import shlex
+import json
+import os
 
 from model import Domain, Entry, SafetyTag
-from scanner.runner import du, run_sync
-from scanner.services import ensure_ollama, get_ollama_bin
+from scanner.runner import du, expand, fmt_age
+
+
+def _models_dir() -> str:
+    return expand(os.environ.get("OLLAMA_MODELS", "~/.ollama/models"))
 
 
 def scan() -> list[Domain]:
-    domains: list[Domain] = []
-
-    # Start Ollama if installed but not running; wait until ready.
-    if not ensure_ollama():
-        return domains
-
-    ollama_bin = get_ollama_bin()
-    if not ollama_bin:
-        return domains
-
-    ollama_root = "~/.ollama/models"
-    total = du(ollama_root) or du("~/.ollama")
+    root = _models_dir()
+    total = du(root)
     if not total:
-        return domains
+        return []
 
+    manifests = os.path.join(root, "manifests")
+    blobs = os.path.join(root, "blobs")
     entries: list[Entry] = []
-
-    # List models via CLI
-    stdout, _, rc = run_sync(f"{shlex.quote(ollama_bin)} list 2>/dev/null", timeout=15)
-    if rc == 0 and stdout.strip():
-        for line in stdout.strip().splitlines()[1:]:  # skip header
-            parts = line.split()
-            if len(parts) < 4:
+    for dirpath, _dirs, files in os.walk(manifests):
+        for tag in files:
+            if tag.startswith("."):
                 continue
-            name = parts[0]
-            size_val = parts[2]
-            size_unit = parts[3] if len(parts) > 3 else "GB"
-            # Skip cloud-backed (size == "-")
-            if size_val == "-":
+            path = os.path.join(dirpath, tag)
+            try:
+                with open(path, encoding="utf-8") as fh:
+                    manifest = json.load(fh)
+            except Exception:
                 continue
-            from scanner.runner import parse_du
-            size_bytes = parse_du(size_val + size_unit[0])
-            if size_bytes == 0:
-                try:
-                    size_bytes = int(float(size_val) * (1024**3))  # assume GB
-                except ValueError:
-                    pass
+            size = 0
+            for layer in (manifest.get("layers") or []) + [manifest.get("config") or {}]:
+                digest = str(layer.get("digest", "")).replace(":", "-")
+                blob = os.path.join(blobs, digest)
+                if digest and os.path.isfile(blob):
+                    size += os.path.getsize(blob)
+            rel = os.path.relpath(dirpath, manifests).split(os.sep)
+            # registry.ollama.ai/library/<model>/<tag>  ->  <model>:<tag>
+            if len(rel) >= 3 and rel[1] == "library":
+                name = f"{'/'.join(rel[2:])}:{tag}"
+            else:
+                name = f"{'/'.join(rel[1:])}:{tag}" if len(rel) > 1 else f"{rel[0]}:{tag}"
+            cloud = size < 1024 * 1024
             entries.append(Entry(
                 path="~/.ollama/models",
                 label=name,
-                bytes=size_bytes,
-                details=f"modified: {parts[-1] if len(parts) > 4 else '?'}",
+                bytes=size,
+                details=("cloud model (runs remotely, nothing downloaded)" if cloud else
+                         f"pulled {fmt_age(os.path.getmtime(path))}"),
             ))
 
-    if not entries:
-        entries.append(Entry(
-            path="~/.ollama/models",
-            label="Local models",
-            bytes=total,
-        ))
+    local = [e for e in entries if e.bytes >= 1024 * 1024]
+    local.sort(key=lambda e: e.bytes, reverse=True)
+    if not local and total < 50 * 1024 * 1024:
+        return []
+    if not local:
+        local = [Entry(path="~/.ollama/models", label="Local models", bytes=total)]
 
-    domains.append(Domain(
+    return [Domain(
         id="ollama.models",
         name="Ollama Local LLM Models",
         category="ai_models",
         total_bytes=total,
         safety=SafetyTag.SAFE_TO_DELETE,
-        description="Locally cached LLM model weights. Re-downloadable via `ollama pull`.",
-        entries=entries,
+        description=f"{len(local)} locally downloaded model(s). Re-downloadable via `ollama pull`.",
+        entries=local,
         cleanup_command="ollama list  # then: ollama rm <model-name>:<tag>",
-    ))
-    return domains
+    )]

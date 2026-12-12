@@ -103,4 +103,41 @@ def scan() -> list[Domain]:
             cleanup_impact="Xcode documentation browser is empty until re-indexed on next launch (typically 1\u20132 min).",
         ))
 
+    # ── Other Xcode / simulator caches ────────────────────────────
+    extra = [
+        (f"{BASE}/watchOS DeviceSupport", "watchOS DeviceSupport", "debug symbols for Apple Watch"),
+        (f"{BASE}/tvOS DeviceSupport", "tvOS DeviceSupport", "debug symbols for Apple TV"),
+        (f"{BASE}/macOS DeviceSupport", "macOS DeviceSupport", "debug symbols for Macs"),
+        (f"{BASE}/visionOS DeviceSupport", "visionOS DeviceSupport", "debug symbols for Vision Pro"),
+        (f"{BASE}/Products", "Products", "build products of archived/exported apps"),
+        (f"{BASE}/UserData/Previews", "SwiftUI Previews", "preview simulators and builds"),
+        (f"{BASE}/iOS Device Logs", "iOS Device Logs", "logs pulled from connected devices"),
+        (f"{BASE}/DeviceLogs", "Device Logs", "logs pulled from connected devices"),
+        ("~/Library/Developer/CoreSimulator/Caches", "Simulator caches", "dyld shared caches for simulators"),
+        ("~/Library/Developer/CoreSimulator/Temp", "Simulator temp files", "temporary simulator data"),
+        ("~/Library/Developer/XCPGDevices", "Playground devices", "Swift Playground simulators"),
+        ("~/Library/Developer/Xcode/Archives", None, None),
+    ]
+    x_entries = []
+    for path, label, what in extra:
+        if label is None:
+            continue
+        size = du(path)
+        if size >= 1024 * 1024:
+            x_entries.append(Entry(path=path, label=label, bytes=size, details=what))
+    if x_entries:
+        x_entries.sort(key=lambda e: e.bytes, reverse=True)
+        domains.append(Domain(
+            id="xcode.other_caches",
+            name="Xcode & Simulator Caches",
+            category="build_cache",
+            total_bytes=sum(e.bytes for e in x_entries),
+            safety=SafetyTag.REGENERABLE,
+            description="Other Xcode caches: device symbols for watchOS/tvOS, SwiftUI preview data, simulator dyld caches, device logs.",
+            entries=x_entries,
+            cleanup_command=('xcrun simctl --set previews delete all\n'
+                             'rm -rf "$HOME/Library/Developer/CoreSimulator/Caches"'),
+            cleanup_impact="Xcode recreates these when needed; the next preview or simulator boot is slower once.",
+        ))
+
     return domains
